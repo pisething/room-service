@@ -1,6 +1,5 @@
 package com.piseth.java.school.roomservice.service.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.piseth.java.school.roomservice.domain.Room;
@@ -9,17 +8,17 @@ import com.piseth.java.school.roomservice.mapper.RoomMapper;
 import com.piseth.java.school.roomservice.repository.RoomRepository;
 import com.piseth.java.school.roomservice.service.RoomService;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
 
+@RequiredArgsConstructor
 @Slf4j
 @Service
 public class RoomServiceImpl implements RoomService{
 	
-	@Autowired
-	private RoomRepository roomRepository;
-	@Autowired
-	private RoomMapper roomMapper;
+	private final RoomRepository roomRepository;
+	private final RoomMapper roomMapper;
 	
 	@Override
 	public Mono<RoomDTO> createRoom(RoomDTO roomDTO) {
@@ -48,13 +47,19 @@ public class RoomServiceImpl implements RoomService{
 		
 		  return roomRepository.findById(id)
 			.flatMap(existing ->{
-				existing.setName(roomDTO.getName());
-				existing.setAttributes(roomDTO.getAttributes());
+				roomMapper.updateRoomFromDTO(roomDTO, existing);
 				Mono<Room> monoRoom = roomRepository.save(existing);
 				return monoRoom;
 			})
 			.map(roomMapper::toRoomDTO);
 		
+	}
+
+	@Override
+	public Mono<Void> deleteRoom(String id) {
+		log.info("Deleting room with ID: {}",id);
+		return roomRepository.deleteById(id)
+			.doOnSuccess(deleted -> log.info("Room deleted with ID: {}",id));
 	}
 
 }
