@@ -7,13 +7,18 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.piseth.java.school.roomservice.dto.RoomDTO;
 import com.piseth.java.school.roomservice.service.RoomService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @RequiredArgsConstructor
@@ -30,6 +35,7 @@ public class RoomController {
 	}
 	
 	@GetMapping("/{roomId}")
+	@Operation(summary = "Get room by ID", parameters = @Parameter(in = ParameterIn.PATH, name = "roomId"))
 	public Mono<RoomDTO> getRoomById(@PathVariable String roomId){
 		return roomService.getRoomById(roomId);
 	}
@@ -44,6 +50,13 @@ public class RoomController {
 	public Mono<Void> deleteRoom(@PathVariable String roomId){
 		
 		return roomService.deleteRoom(roomId);
+	}
+	
+	// Study purpose only
+	@GetMapping("/search")
+	public Flux<RoomDTO> findRoomByName(@RequestParam String name){
+		
+		return roomService.searchRoomByName(name);
 	}
 
 }
