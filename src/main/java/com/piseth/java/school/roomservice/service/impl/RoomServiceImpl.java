@@ -4,12 +4,14 @@ import org.springframework.stereotype.Service;
 
 import com.piseth.java.school.roomservice.domain.Room;
 import com.piseth.java.school.roomservice.dto.RoomDTO;
+import com.piseth.java.school.roomservice.exception.RoomNotFoundException;
 import com.piseth.java.school.roomservice.mapper.RoomMapper;
 import com.piseth.java.school.roomservice.repository.RoomRepository;
 import com.piseth.java.school.roomservice.service.RoomService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @RequiredArgsConstructor
@@ -36,6 +38,7 @@ public class RoomServiceImpl implements RoomService{
 	public Mono<RoomDTO> getRoomById(String id) {
 		log.debug("Retreiving room with ID: {}", id);
 		return roomRepository.findById(id)
+				.switchIfEmpty(Mono.error(new RoomNotFoundException(id)))
 				.doOnNext(room -> log.info("Room received : {}", room))
 				.map(roomMapper::toRoomDTO);
 				
@@ -46,12 +49,13 @@ public class RoomServiceImpl implements RoomService{
 		log.debug("Updating romm id: {} with data : {}", id, roomDTO);
 		
 		  return roomRepository.findById(id)
-			.flatMap(existing ->{
-				roomMapper.updateRoomFromDTO(roomDTO, existing);
-				Mono<Room> monoRoom = roomRepository.save(existing);
-				return monoRoom;
-			})
-			.map(roomMapper::toRoomDTO);
+				  	.switchIfEmpty(Mono.error(new RoomNotFoundException(id)))
+					.flatMap(existing ->{
+						roomMapper.updateRoomFromDTO(roomDTO, existing);
+						Mono<Room> monoRoom = roomRepository.save(existing);
+						return monoRoom;
+					})
+					.map(roomMapper::toRoomDTO);
 		
 	}
 
@@ -59,7 +63,15 @@ public class RoomServiceImpl implements RoomService{
 	public Mono<Void> deleteRoom(String id) {
 		log.info("Deleting room with ID: {}",id);
 		return roomRepository.deleteById(id)
-			.doOnSuccess(deleted -> log.info("Room deleted with ID: {}",id));
+				.switchIfEmpty(Mono.error(new RoomNotFoundException(id)))
+				.doOnSuccess(deleted -> log.info("Room deleted with ID: {}",id));
+	}
+
+	@Override
+	public Flux<RoomDTO> searchRoomByName(String name) {
+		// TODO Auto-generated method stub
+		return roomRepository.findByNameContainingIgnoreCase(name)
+			.map(roomMapper::toRoomDTO);
 	}
 
 }
