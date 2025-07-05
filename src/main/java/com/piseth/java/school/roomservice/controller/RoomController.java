@@ -1,5 +1,7 @@
 package com.piseth.java.school.roomservice.controller;
 
+import java.util.Map;
+
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.piseth.java.school.roomservice.dto.RoomDTO;
+import com.piseth.java.school.roomservice.mapper.RoomFilterDTOMapper;
 import com.piseth.java.school.roomservice.service.RoomService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -52,11 +55,10 @@ public class RoomController {
 		return roomService.deleteRoom(roomId);
 	}
 	
-	// Study purpose only
 	@GetMapping("/search")
-	public Flux<RoomDTO> findRoomByName(@RequestParam String name){
-		
-		return roomService.searchRoomByName(name);
+	public Flux<RoomDTO> getRoomByFilter(@RequestParam Map<String, String> params){
+		return roomService.getRoomByFilter(RoomFilterDTOMapper.toRoomFilterDTO(params));
 	}
+	
 
 }
