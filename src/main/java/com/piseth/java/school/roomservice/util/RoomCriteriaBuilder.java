@@ -2,14 +2,14 @@ package com.piseth.java.school.roomservice.util;
 
 import java.util.Objects;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
 
 import com.piseth.java.school.roomservice.dto.RoomFilterDTO;
 
 public class RoomCriteriaBuilder {
 	
-	public static Query build(RoomFilterDTO filter) {
+	public static Criteria build(RoomFilterDTO filter) {
 		
 		Criteria criteria = new Criteria();
 		
@@ -33,10 +33,27 @@ public class RoomCriteriaBuilder {
 			criteria.and("attributes.price").gte(filter.getPriceMin()).lte(filter.getPriceMax());
 		}
 		
-		Query query = new Query(criteria)
-							.skip((long) filter.getPage() * filter.getSize())
-							.limit(filter.getSize());
-		return query;
+		return criteria;
+	}
+	
+	public static Sort sort(RoomFilterDTO filter) {
+		
+		// sort direction
+		Sort.Direction direction =  Sort.Direction.ASC;
+		if("desc".equalsIgnoreCase(filter.getDirection())) {
+			direction = Sort.Direction.DESC;
+		}
+		
+		// sort field
+		String sortField = filter.getSortBy();
+		if(!sortField.contains(".")) {
+			if(!sortField.equals("name")) {
+				sortField = "attributes." + sortField;
+			}
+		}
+		
+		return Sort.by(direction, sortField);
+		
 	}
 
 }
