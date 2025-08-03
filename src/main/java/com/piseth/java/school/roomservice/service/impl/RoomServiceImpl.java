@@ -61,8 +61,7 @@ public class RoomServiceImpl implements RoomService{
 				  	.switchIfEmpty(Mono.error(new RoomNotFoundException(id)))
 					.flatMap(existing ->{
 						roomMapper.updateRoomFromDTO(roomDTO, existing);
-						Mono<Room> monoRoom = roomRepository.save(existing);
-						return monoRoom;
+						return roomRepository.save(existing);
 					})
 					.map(roomMapper::toRoomDTO);
 		

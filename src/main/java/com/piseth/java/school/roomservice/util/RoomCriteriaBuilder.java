@@ -1,5 +1,16 @@
 package com.piseth.java.school.roomservice.util;
 
+import static com.piseth.java.school.roomservice.util.RoomConstants.ALLOWED_SORT_FIELDS;
+import static com.piseth.java.school.roomservice.util.RoomConstants.ATT;
+import static com.piseth.java.school.roomservice.util.RoomConstants.FIELD_FLOOR;
+import static com.piseth.java.school.roomservice.util.RoomConstants.FIELD_NAME;
+import static com.piseth.java.school.roomservice.util.RoomConstants.FIELD_PRICE;
+import static com.piseth.java.school.roomservice.util.RoomConstants.OP_EQ;
+import static com.piseth.java.school.roomservice.util.RoomConstants.OP_GT;
+import static com.piseth.java.school.roomservice.util.RoomConstants.OP_GTE;
+import static com.piseth.java.school.roomservice.util.RoomConstants.OP_LT;
+import static com.piseth.java.school.roomservice.util.RoomConstants.OP_LTE;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -7,14 +18,14 @@ import java.util.Objects;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.query.Criteria;
 
-import static com.piseth.java.school.roomservice.util.RoomConstants.*;
-
 import com.piseth.java.school.roomservice.dto.RoomFilterDTO;
 
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class RoomCriteriaBuilder {
+public class RoomCriteriaBuilder { 
+	
+	private RoomCriteriaBuilder(){}
 	
 	public static Criteria build(RoomFilterDTO filter) {
 		
