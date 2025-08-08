@@ -27,7 +27,6 @@ public class Room {
 	@Id
 	private String id;
 	private String name;
-	private Map<String, Object> attributes = new HashMap<>();
 	
 	private Double price;                  // price per month
     private Integer floor;

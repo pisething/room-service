@@ -1,6 +1,7 @@
 package com.piseth.java.school.roomservice.domain;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.data.annotation.Id;
@@ -18,7 +19,7 @@ public class SkippedRoomDocument {
 	
 	private int rowNumber;
 	private Map<String, Object> rowData;
-	private String reason;
+	private List<String> reasons;
 	private LocalDateTime uploadDate;
 	private String uploadBatchId;
 }

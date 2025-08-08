@@ -14,6 +14,6 @@ public class RoomImportSummary {
 	private int inserted;
 	private int skipped;
 	private List<Integer> skippedRow; 
-	private Map<Integer, String> reasons;
+	Map<Integer, List<String>> reasonsPerRow;
 
 }
