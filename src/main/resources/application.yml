@@ -13,6 +13,7 @@ logging:
   level:
     root: INFO
     com.piseth.java.school: DEBUG
+    org.springframework.data.mongodb.core.ReactiveMongoTemplate: DEBUG
 
 room:
   seed:
