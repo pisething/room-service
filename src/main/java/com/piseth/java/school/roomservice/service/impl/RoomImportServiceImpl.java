@@ -1,10 +1,11 @@
 package com.piseth.java.school.roomservice.service.impl;
 
+import static com.piseth.java.school.roomservice.util.ExcelParsingUtils.*;
+import static com.piseth.java.school.roomservice.util.RoomImportConstants.*;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -13,11 +14,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellType;
-import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -38,6 +36,7 @@ import com.piseth.java.school.roomservice.repository.RoomRepository;
 import com.piseth.java.school.roomservice.repository.SkippedRoomDocumentRepository;
 import com.piseth.java.school.roomservice.service.RoomImportService;
 
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
@@ -50,66 +49,7 @@ public class RoomImportServiceImpl implements RoomImportService{
 	private final SkippedRoomDocumentRepository skippedRoomDocumentRepository;
 	private final RoomRepository roomRepository;
 
-	// Headers (normalized to lower-dashed)
-    private static final String H_NAME = "name";
-    private static final String H_PRICE = "price";
-    private static final String H_FLOOR = "floor";
-    private static final String H_ROOM_SIZE = "room-size";
-
-    private static final String H_LAT = "lat";
-    private static final String H_LNG = "lng";
-    private static final String H_ADDRESS = "address";
-    private static final String H_CITY = "city";
-    private static final String H_DISTRICT = "district";
-    private static final String H_COMMUNE = "commune";
-    private static final String H_VILLAGE = "village";
-
-    private static final String H_HAS_FAN = "has-fan";
-    private static final String H_HAS_AC = "has-air-conditioner";
-    private static final String H_HAS_PARKING = "has-parking";
-    private static final String H_HAS_PRIVATE_BATHROOM = "has-private-bathroom";
-    private static final String H_HAS_BALCONY = "has-balcony";
-    private static final String H_HAS_KITCHEN = "has-kitchen";
-    private static final String H_HAS_FRIDGE = "has-fridge";
-    private static final String H_HAS_WASHING_MACHINE = "has-washing-machine";
-    private static final String H_HAS_TV = "has-tv";
-    private static final String H_HAS_WIFI = "has-wifi";
-    private static final String H_HAS_ELEVATOR = "has-elevator";
-
-    private static final String H_MAX_OCCUPANTS = "max-occupants";
-    private static final String H_IS_PET_FRIENDLY = "is-pet-friendly";
-    private static final String H_IS_SMOKING_ALLOWED = "is-smoking-allowed";
-    private static final String H_IS_SHARED_ROOM = "is-shared-room";
-    private static final String H_GENDER_PREF = "gender-preference";
-
-    private static final String H_ROOM_TYPE = "room-type";
-    private static final String H_PROPERTY_TYPE = "property-type";
-
-    private static final String H_DISTANCE_TO_CENTER = "distance-to-center";
-    private static final String H_NEARBY_LANDMARKS = "nearby-landmarks";
-
-    private static final String H_IS_UTILITY_INCLUDED = "is-utility-included";
-    private static final String H_DEPOSIT_REQUIRED = "deposit-required";
-    private static final String H_MIN_STAY_MONTHS = "min-stay-months";
-
-    private static final String H_HAS_PHOTOS = "has-photos";
-    private static final String H_PHOTO_COUNT = "photo-count";
-    private static final String H_HAS_VIDEO_TOUR = "has-video-tour";
-    private static final String H_VERIFIED_LISTING = "verified-listing";
-
-    private static final String H_AVAILABLE_FROM = "available-from";
-    private static final String H_AVAILABLE_TO = "available-to";
-
-    private static final List<DateTimeFormatter> DATE_FORMATS = List.of(
-        DateTimeFormatter.ISO_LOCAL_DATE,
-        DateTimeFormatter.ofPattern("dd/MM/yyyy"),
-        DateTimeFormatter.ofPattern("MM/dd/yyyy")
-    );
-    private static final List<DateTimeFormatter> DATETIME_FORMATS = List.of(
-        DateTimeFormatter.ISO_LOCAL_DATE_TIME
-    );
-
-    @Override
+	@Override
     public Mono<RoomImportSummary> importRooms(FilePart filePart) {
         String filename = filePart.filename();
         if (!StringUtils.hasText(filename) || !filename.toLowerCase(Locale.ROOT).endsWith(".xlsx")) {
@@ -128,6 +68,9 @@ public class RoomImportServiceImpl implements RoomImportService{
         return bytes;
     }
 
+    // ---------------------------------------------------------
+    // Orchestrator
+    // ---------------------------------------------------------
     private Mono<RoomImportSummary> parseAndSaveRooms(ByteArrayInputStream inputStream) {
         String batchId = UUID.randomUUID().toString();
 
@@ -148,226 +91,7 @@ public class RoomImportServiceImpl implements RoomImportService{
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
                 int displayRow = i + 1;
-
-                if (row == null) {
-                    recordSkipMultiple(List.of("Empty row"), Collections.emptyMap(), displayRow, batchId, skippedRows, reasonsPerRow, skippedDocs);
-                    continue;
-                }
-
-                // --- Read fields ---
-                String name = asString(row, headerIndex.get(H_NAME));
-                Double price = asDouble(row, headerIndex.get(H_PRICE));
-                Integer floor = asInteger(row, headerIndex.get(H_FLOOR));
-                Double roomSize = asDouble(row, headerIndex.get(H_ROOM_SIZE));
-
-                Double lat = asDouble(row, headerIndex.get(H_LAT));
-                Double lng = asDouble(row, headerIndex.get(H_LNG));
-                String address = asString(row, headerIndex.get(H_ADDRESS));
-                String city = asString(row, headerIndex.get(H_CITY));
-                String district = asString(row, headerIndex.get(H_DISTRICT));
-                String commune = asString(row, headerIndex.get(H_COMMUNE));
-                String village = asString(row, headerIndex.get(H_VILLAGE));
-
-                Boolean hasFan = asBoolean(row, headerIndex.get(H_HAS_FAN));
-                Boolean hasAirConditioner = asBoolean(row, headerIndex.get(H_HAS_AC));
-                Boolean hasParking = asBoolean(row, headerIndex.get(H_HAS_PARKING));
-                Boolean hasPrivateBathroom = asBoolean(row, headerIndex.get(H_HAS_PRIVATE_BATHROOM));
-                Boolean hasBalcony = asBoolean(row, headerIndex.get(H_HAS_BALCONY));
-                Boolean hasKitchen = asBoolean(row, headerIndex.get(H_HAS_KITCHEN));
-                Boolean hasFridge = asBoolean(row, headerIndex.get(H_HAS_FRIDGE));
-                Boolean hasWashingMachine = asBoolean(row, headerIndex.get(H_HAS_WASHING_MACHINE));
-                Boolean hasTV = asBoolean(row, headerIndex.get(H_HAS_TV));
-                Boolean hasWiFi = asBoolean(row, headerIndex.get(H_HAS_WIFI));
-                Boolean hasElevator = asBoolean(row, headerIndex.get(H_HAS_ELEVATOR));
-
-                Integer maxOccupants = asInteger(row, headerIndex.get(H_MAX_OCCUPANTS));
-                Boolean isPetFriendly = asBoolean(row, headerIndex.get(H_IS_PET_FRIENDLY));
-                Boolean isSmokingAllowed = asBoolean(row, headerIndex.get(H_IS_SMOKING_ALLOWED));
-                Boolean isSharedRoom = asBoolean(row, headerIndex.get(H_IS_SHARED_ROOM));
-                GenderPreference genderPreference = asEnum(row, headerIndex.get(H_GENDER_PREF), GenderPreference.class);
-
-                RoomType roomType = asEnum(row, headerIndex.get(H_ROOM_TYPE), RoomType.class);
-                PropertyType propertyType = asEnum(row, headerIndex.get(H_PROPERTY_TYPE), PropertyType.class);
-
-                Double distanceToCenter = asDouble(row, headerIndex.get(H_DISTANCE_TO_CENTER));
-                List<String> nearbyLandmarks = asCommaList(row, headerIndex.get(H_NEARBY_LANDMARKS));
-
-                Boolean isUtilityIncluded = asBoolean(row, headerIndex.get(H_IS_UTILITY_INCLUDED));
-                Boolean depositRequired = asBoolean(row, headerIndex.get(H_DEPOSIT_REQUIRED));
-                Integer minStayMonths = asInteger(row, headerIndex.get(H_MIN_STAY_MONTHS));
-
-                Boolean hasPhotos = asBoolean(row, headerIndex.get(H_HAS_PHOTOS));
-                Integer photoCount = asInteger(row, headerIndex.get(H_PHOTO_COUNT));
-                Boolean hasVideoTour = asBoolean(row, headerIndex.get(H_HAS_VIDEO_TOUR));
-
-                Boolean verifiedListing = asBoolean(row, headerIndex.get(H_VERIFIED_LISTING));
-
-                LocalDateTime availableFrom = asLocalDateTime(row, headerIndex.get(H_AVAILABLE_FROM));
-                LocalDateTime availableTo = asLocalDateTime(row, headerIndex.get(H_AVAILABLE_TO));
-
-                // --- Validate (collect ALL issues) ---
-                List<String> errors = new ArrayList<>();
-
-                if (!StringUtils.hasText(name)) {
-                    errors.add("Missing room name");
-                }
-                if (price == null) {
-                    errors.add("Missing or invalid price");
-                } else if (price < 0) {
-                    errors.add("Price cannot be negative");
-                }
-                if (floor == null) {
-                    errors.add("Missing or invalid floor");
-                } else if (floor < 0) {
-                    errors.add("Floor cannot be negative");
-                }
-                if (roomSize != null && roomSize <= 0) {
-                    errors.add("Room size must be > 0");
-                }
-
-                // Enum hints (header present & non-empty cell → parse failed)
-                if (headerIndex.containsKey(H_ROOM_TYPE) && asString(row, headerIndex.get(H_ROOM_TYPE)) != null && roomType == null) {
-                    errors.add("Invalid room-type (does not match enum)");
-                }
-                if (headerIndex.containsKey(H_PROPERTY_TYPE) && asString(row, headerIndex.get(H_PROPERTY_TYPE)) != null && propertyType == null) {
-                    errors.add("Invalid property-type (does not match enum)");
-                }
-                if (headerIndex.containsKey(H_GENDER_PREF) && asString(row, headerIndex.get(H_GENDER_PREF)) != null && genderPreference == null) {
-                    errors.add("Invalid gender-preference (does not match enum)");
-                }
-
-                // Dates
-                if (availableFrom != null && availableTo != null && availableFrom.isAfter(availableTo)) {
-                    errors.add("available-from must be <= available-to");
-                }
-
-                // Geo bounds
-                if (lat != null && (lat < -90 || lat > 90)) {
-                    errors.add("lat must be between -90 and 90");
-                }
-                if (lng != null && (lng < -180 || lng > 180)) {
-                    errors.add("lng must be between -180 and 180");
-                }
-
-                // Prepare rowData for skipped doc/debug
-                Map<String, Object> rowData = new LinkedHashMap<>();
-                put(rowData, H_NAME, name);
-                put(rowData, H_PRICE, price);
-                put(rowData, H_FLOOR, floor);
-                put(rowData, H_ROOM_SIZE, roomSize);
-
-                put(rowData, H_LAT, lat);
-                put(rowData, H_LNG, lng);
-                put(rowData, H_ADDRESS, address);
-                put(rowData, H_CITY, city);
-                put(rowData, H_DISTRICT, district);
-                put(rowData, H_COMMUNE, commune);
-                put(rowData, H_VILLAGE, village);
-
-                put(rowData, H_HAS_FAN, hasFan);
-                put(rowData, H_HAS_AC, hasAirConditioner);
-                put(rowData, H_HAS_PARKING, hasParking);
-                put(rowData, H_HAS_PRIVATE_BATHROOM, hasPrivateBathroom);
-                put(rowData, H_HAS_BALCONY, hasBalcony);
-                put(rowData, H_HAS_KITCHEN, hasKitchen);
-                put(rowData, H_HAS_FRIDGE, hasFridge);
-                put(rowData, H_HAS_WASHING_MACHINE, hasWashingMachine);
-                put(rowData, H_HAS_TV, hasTV);
-                put(rowData, H_HAS_WIFI, hasWiFi);
-                put(rowData, H_HAS_ELEVATOR, hasElevator);
-
-                put(rowData, H_MAX_OCCUPANTS, maxOccupants);
-                put(rowData, H_IS_PET_FRIENDLY, isPetFriendly);
-                put(rowData, H_IS_SMOKING_ALLOWED, isSmokingAllowed);
-                put(rowData, H_IS_SHARED_ROOM, isSharedRoom);
-                put(rowData, H_GENDER_PREF, genderPreference);
-
-                put(rowData, H_ROOM_TYPE, roomType);
-                put(rowData, H_PROPERTY_TYPE, propertyType);
-
-                put(rowData, H_DISTANCE_TO_CENTER, distanceToCenter);
-                put(rowData, H_NEARBY_LANDMARKS, nearbyLandmarks);
-
-                put(rowData, H_IS_UTILITY_INCLUDED, isUtilityIncluded);
-                put(rowData, H_DEPOSIT_REQUIRED, depositRequired);
-                put(rowData, H_MIN_STAY_MONTHS, minStayMonths);
-
-                put(rowData, H_HAS_PHOTOS, hasPhotos);
-                put(rowData, H_PHOTO_COUNT, photoCount);
-                put(rowData, H_HAS_VIDEO_TOUR, hasVideoTour);
-
-                put(rowData, H_VERIFIED_LISTING, verifiedListing);
-
-                put(rowData, H_AVAILABLE_FROM, availableFrom);
-                put(rowData, H_AVAILABLE_TO, availableTo);
-
-                if (!errors.isEmpty()) {
-                    recordSkipMultiple(errors, rowData, displayRow, batchId, skippedRows, reasonsPerRow, skippedDocs);
-                    continue;
-                }
-
-                // --- Build Room ---
-                Room room = new Room();
-                room.setName(name);
-                room.setPrice(price);
-                room.setFloor(floor);
-                if (roomSize != null) {
-                    room.setRoomSize(roomSize);
-                }
-
-                // Location not provided; stash geo+address into extraAttributes for now
-                if (room.getExtraAttributes() == null) {
-                    room.setExtraAttributes(new HashMap<>());
-                }
-                if (lat != null) { room.getExtraAttributes().put("lat", lat); }
-                if (lng != null) { room.getExtraAttributes().put("lng", lng); }
-                if (StringUtils.hasText(address)) { room.getExtraAttributes().put("address", address); }
-                if (StringUtils.hasText(city)) { room.getExtraAttributes().put("city", city); }
-                if (StringUtils.hasText(district)) { room.getExtraAttributes().put("district", district); }
-                if (StringUtils.hasText(commune)) { room.getExtraAttributes().put("commune", commune); }
-                if (StringUtils.hasText(village)) { room.getExtraAttributes().put("village", village); }
-
-                if (hasFan != null) { room.setHasFan(hasFan); }
-                if (hasAirConditioner != null) { room.setHasAirConditioner(hasAirConditioner); }
-                if (hasParking != null) { room.setHasParking(hasParking); }
-                if (hasPrivateBathroom != null) { room.setHasPrivateBathroom(hasPrivateBathroom); }
-                if (hasBalcony != null) { room.setHasBalcony(hasBalcony); }
-                if (hasKitchen != null) { room.setHasKitchen(hasKitchen); }
-                if (hasFridge != null) { room.setHasFridge(hasFridge); }
-                if (hasWashingMachine != null) { room.setHasWashingMachine(hasWashingMachine); }
-                if (hasTV != null) { room.setHasTV(hasTV); }
-                if (hasWiFi != null) { room.setHasWiFi(hasWiFi); }
-                if (hasElevator != null) { room.setHasElevator(hasElevator); }
-
-                if (maxOccupants != null) { room.setMaxOccupants(maxOccupants); }
-                if (isPetFriendly != null) { room.setIsPetFriendly(isPetFriendly); }
-                if (isSmokingAllowed != null) { room.setIsSmokingAllowed(isSmokingAllowed); }
-                if (isSharedRoom != null) { room.setIsSharedRoom(isSharedRoom); }
-                if (genderPreference != null) { room.setGenderPreference(genderPreference); }
-
-                if (roomType != null) { room.setRoomType(roomType); }
-                if (propertyType != null) { room.setPropertyType(propertyType); }
-
-                if (distanceToCenter != null) { room.setDistanceToCenter(distanceToCenter); }
-                if (nearbyLandmarks != null && !nearbyLandmarks.isEmpty()) { room.setNearbyLandmarks(nearbyLandmarks); }
-
-                if (isUtilityIncluded != null) { room.setIsUtilityIncluded(isUtilityIncluded); }
-                if (depositRequired != null) { room.setDepositRequired(depositRequired); }
-                if (minStayMonths != null) { room.setMinStayMonths(minStayMonths); }
-
-                if (hasPhotos != null) { room.setHasPhotos(hasPhotos); }
-                if (photoCount != null) { room.setPhotoCount(photoCount); }
-                if (hasVideoTour != null) { room.setHasVideoTour(hasVideoTour); }
-
-                if (verifiedListing != null) { room.setVerifiedListing(verifiedListing); }
-
-                if (availableFrom != null) { room.setAvailableFrom(availableFrom); }
-                if (availableTo != null) { room.setAvailableTo(availableTo); }
-
-                room.setCreatedAt(LocalDateTime.now());
-                room.setLastUpdated(LocalDateTime.now());
-
-                validRooms.add(room);
+                processRow(row, displayRow, batchId, headerIndex, validRooms, skippedRows, reasonsPerRow, skippedDocs);
             }
 
             return skippedRoomDocumentRepository.saveAll(skippedDocs)
@@ -380,7 +104,279 @@ public class RoomImportServiceImpl implements RoomImportService{
         }
     }
 
-    // ---------- helpers ----------
+    // ---------------------------------------------------------
+    // Per Row
+    // ---------------------------------------------------------
+    private void processRow(
+            Row row,
+            int displayRow,
+            String batchId,
+            Map<String, Integer> headerIndex,
+            List<Room> validRooms,
+            List<Integer> skippedRows,
+            Map<Integer, List<String>> reasonsPerRow,
+            List<SkippedRoomDocument> skippedDocs) {
+
+        if (row == null) {
+            recordSkipMultiple(List.of("Empty row"), Collections.emptyMap(), displayRow, batchId, skippedRows, reasonsPerRow, skippedDocs);
+            return;
+        }
+
+        RoomRow rr = extractRow(row, headerIndex, displayRow);
+        List<String> errors = validateRow(rr, headerIndex, row);
+
+        if (!errors.isEmpty()) {
+            Map<String, Object> rowData = buildRowData(rr);
+            recordSkipMultiple(errors, rowData, displayRow, batchId, skippedRows, reasonsPerRow, skippedDocs);
+            return;
+        }
+
+        Room room = buildRoom(rr);
+        room.setCreatedAt(LocalDateTime.now());
+        room.setLastUpdated(LocalDateTime.now());
+
+        validRooms.add(room);
+    }
+
+    // ---------------------------------------------------------
+    // Header index
+    // ---------------------------------------------------------
+    private Map<String, Integer> readHeaderIndex(Row headerRow) {
+        Map<String, Integer> map = new HashMap<>();
+        for (int i = 0; i < headerRow.getLastCellNum(); i++) {
+            Cell c = headerRow.getCell(i);
+            if (c == null) continue;
+            String raw = c.getStringCellValue();
+            if (!StringUtils.hasText(raw)) continue;
+            map.put(normalizeHeader(raw), i);
+        }
+        return map;
+    }
+
+    // ---------------------------------------------------------
+    // Extract / Validate / Build RowData / Build Room
+    // ---------------------------------------------------------
+    private RoomRow extractRow(Row row, Map<String, Integer> headerIndex, int displayRow) {
+        RoomRow rr = new RoomRow();
+        rr.setDisplayRow(displayRow);
+
+        rr.setName(asString(row, headerIndex.get(H_NAME)));
+        rr.setPrice(asDouble(row, headerIndex.get(H_PRICE)));
+        rr.setFloor(asInteger(row, headerIndex.get(H_FLOOR)));
+        rr.setRoomSize(asDouble(row, headerIndex.get(H_ROOM_SIZE)));
+
+        rr.setLat(asDouble(row, headerIndex.get(H_LAT)));
+        rr.setLng(asDouble(row, headerIndex.get(H_LNG)));
+        rr.setAddress(asString(row, headerIndex.get(H_ADDRESS)));
+        rr.setCity(asString(row, headerIndex.get(H_CITY)));
+        rr.setDistrict(asString(row, headerIndex.get(H_DISTRICT)));
+        rr.setCommune(asString(row, headerIndex.get(H_COMMUNE)));
+        rr.setVillage(asString(row, headerIndex.get(H_VILLAGE)));
+
+        rr.setHasFan(asBoolean(row, headerIndex.get(H_HAS_FAN)));
+        rr.setHasAirConditioner(asBoolean(row, headerIndex.get(H_HAS_AC)));
+        rr.setHasParking(asBoolean(row, headerIndex.get(H_HAS_PARKING)));
+        rr.setHasPrivateBathroom(asBoolean(row, headerIndex.get(H_HAS_PRIVATE_BATHROOM)));
+        rr.setHasBalcony(asBoolean(row, headerIndex.get(H_HAS_BALCONY)));
+        rr.setHasKitchen(asBoolean(row, headerIndex.get(H_HAS_KITCHEN)));
+        rr.setHasFridge(asBoolean(row, headerIndex.get(H_HAS_FRIDGE)));
+        rr.setHasWashingMachine(asBoolean(row, headerIndex.get(H_HAS_WASHING_MACHINE)));
+        rr.setHasTV(asBoolean(row, headerIndex.get(H_HAS_TV)));
+        rr.setHasWiFi(asBoolean(row, headerIndex.get(H_HAS_WIFI)));
+        rr.setHasElevator(asBoolean(row, headerIndex.get(H_HAS_ELEVATOR)));
+
+        rr.setMaxOccupants(asInteger(row, headerIndex.get(H_MAX_OCCUPANTS)));
+        rr.setIsPetFriendly(asBoolean(row, headerIndex.get(H_IS_PET_FRIENDLY)));
+        rr.setIsSmokingAllowed(asBoolean(row, headerIndex.get(H_IS_SMOKING_ALLOWED)));
+        rr.setIsSharedRoom(asBoolean(row, headerIndex.get(H_IS_SHARED_ROOM)));
+        rr.setGenderPreference(asEnum(row, headerIndex.get(H_GENDER_PREF), GenderPreference.class));
+
+        rr.setRoomType(asEnum(row, headerIndex.get(H_ROOM_TYPE), RoomType.class));
+        rr.setPropertyType(asEnum(row, headerIndex.get(H_PROPERTY_TYPE), PropertyType.class));
+
+        rr.setDistanceToCenter(asDouble(row, headerIndex.get(H_DISTANCE_TO_CENTER)));
+        rr.setNearbyLandmarks(asCommaList(row, headerIndex.get(H_NEARBY_LANDMARKS)));
+
+        rr.setIsUtilityIncluded(asBoolean(row, headerIndex.get(H_IS_UTILITY_INCLUDED)));
+        rr.setDepositRequired(asBoolean(row, headerIndex.get(H_DEPOSIT_REQUIRED)));
+        rr.setMinStayMonths(asInteger(row, headerIndex.get(H_MIN_STAY_MONTHS)));
+
+        rr.setHasPhotos(asBoolean(row, headerIndex.get(H_HAS_PHOTOS)));
+        rr.setPhotoCount(asInteger(row, headerIndex.get(H_PHOTO_COUNT)));
+        rr.setHasVideoTour(asBoolean(row, headerIndex.get(H_HAS_VIDEO_TOUR)));
+
+        rr.setVerifiedListing(asBoolean(row, headerIndex.get(H_VERIFIED_LISTING)));
+
+        rr.setAvailableFrom(asLocalDateTime(row, headerIndex.get(H_AVAILABLE_FROM)));
+        rr.setAvailableTo(asLocalDateTime(row, headerIndex.get(H_AVAILABLE_TO)));
+
+        return rr;
+    }
+
+    private List<String> validateRow(RoomRow rr, Map<String, Integer> headerIndex, Row row) {
+        List<String> errors = new ArrayList<>();
+
+        if (!StringUtils.hasText(rr.getName())) {
+            errors.add("Missing room name");
+        }
+        if (rr.getPrice() == null) {
+            errors.add("Missing or invalid price");
+        } else if (rr.getPrice() < 0) {
+            errors.add("Price cannot be negative");
+        }
+        if (rr.getFloor() == null) {
+            errors.add("Missing or invalid floor");
+        } else if (rr.getFloor() < 0) {
+            errors.add("Floor cannot be negative");
+        }
+        if (rr.getRoomSize() != null && rr.getRoomSize() <= 0) {
+            errors.add("Room size must be > 0");
+        }
+
+        // enum hints (header present & non-empty cell → parse failed)
+        if (headerIndex.containsKey(H_ROOM_TYPE) && asString(row, headerIndex.get(H_ROOM_TYPE)) != null && rr.getRoomType() == null) {
+            errors.add("Invalid room-type (does not match enum)");
+        }
+        if (headerIndex.containsKey(H_PROPERTY_TYPE) && asString(row, headerIndex.get(H_PROPERTY_TYPE)) != null && rr.getPropertyType() == null) {
+            errors.add("Invalid property-type (does not match enum)");
+        }
+        if (headerIndex.containsKey(H_GENDER_PREF) && asString(row, headerIndex.get(H_GENDER_PREF)) != null && rr.getGenderPreference() == null) {
+            errors.add("Invalid gender-preference (does not match enum)");
+        }
+
+        // dates
+        if (rr.getAvailableFrom() != null && rr.getAvailableTo() != null && rr.getAvailableFrom().isAfter(rr.getAvailableTo())) {
+            errors.add("available-from must be <= available-to");
+        }
+
+        // geo bounds
+        if (rr.getLat() != null && (rr.getLat() < -90 || rr.getLat() > 90)) {
+            errors.add("lat must be between -90 and 90");
+        }
+        if (rr.getLng() != null && (rr.getLng() < -180 || rr.getLng() > 180)) {
+            errors.add("lng must be between -180 and 180");
+        }
+
+        return errors;
+    }
+
+    private Map<String, Object> buildRowData(RoomRow rr) {
+        Map<String, Object> rowData = new LinkedHashMap<>();
+
+        put(rowData, H_NAME, rr.getName());
+        put(rowData, H_PRICE, rr.getPrice());
+        put(rowData, H_FLOOR, rr.getFloor());
+        put(rowData, H_ROOM_SIZE, rr.getRoomSize());
+
+        put(rowData, H_LAT, rr.getLat());
+        put(rowData, H_LNG, rr.getLng());
+        put(rowData, H_ADDRESS, rr.getAddress());
+        put(rowData, H_CITY, rr.getCity());
+        put(rowData, H_DISTRICT, rr.getDistrict());
+        put(rowData, H_COMMUNE, rr.getCommune());
+        put(rowData, H_VILLAGE, rr.getVillage());
+
+        put(rowData, H_HAS_FAN, rr.getHasFan());
+        put(rowData, H_HAS_AC, rr.getHasAirConditioner());
+        put(rowData, H_HAS_PARKING, rr.getHasParking());
+        put(rowData, H_HAS_PRIVATE_BATHROOM, rr.getHasPrivateBathroom());
+        put(rowData, H_HAS_BALCONY, rr.getHasBalcony());
+        put(rowData, H_HAS_KITCHEN, rr.getHasKitchen());
+        put(rowData, H_HAS_FRIDGE, rr.getHasFridge());
+        put(rowData, H_HAS_WASHING_MACHINE, rr.getHasWashingMachine());
+        put(rowData, H_HAS_TV, rr.getHasTV());
+        put(rowData, H_HAS_WIFI, rr.getHasWiFi());
+        put(rowData, H_HAS_ELEVATOR, rr.getHasElevator());
+
+        put(rowData, H_MAX_OCCUPANTS, rr.getMaxOccupants());
+        put(rowData, H_IS_PET_FRIENDLY, rr.getIsPetFriendly());
+        put(rowData, H_IS_SMOKING_ALLOWED, rr.getIsSmokingAllowed());
+        put(rowData, H_IS_SHARED_ROOM, rr.getIsSharedRoom());
+        put(rowData, H_GENDER_PREF, rr.getGenderPreference());
+
+        put(rowData, H_ROOM_TYPE, rr.getRoomType());
+        put(rowData, H_PROPERTY_TYPE, rr.getPropertyType());
+
+        put(rowData, H_DISTANCE_TO_CENTER, rr.getDistanceToCenter());
+        put(rowData, H_NEARBY_LANDMARKS, rr.getNearbyLandmarks());
+
+        put(rowData, H_IS_UTILITY_INCLUDED, rr.getIsUtilityIncluded());
+        put(rowData, H_DEPOSIT_REQUIRED, rr.getDepositRequired());
+        put(rowData, H_MIN_STAY_MONTHS, rr.getMinStayMonths());
+
+        put(rowData, H_HAS_PHOTOS, rr.getHasPhotos());
+        put(rowData, H_PHOTO_COUNT, rr.getPhotoCount());
+        put(rowData, H_HAS_VIDEO_TOUR, rr.getHasVideoTour());
+
+        put(rowData, H_VERIFIED_LISTING, rr.getVerifiedListing());
+
+        put(rowData, H_AVAILABLE_FROM, rr.getAvailableFrom());
+        put(rowData, H_AVAILABLE_TO, rr.getAvailableTo());
+
+        return rowData;
+    }
+
+    private Room buildRoom(RoomRow rr) {
+        Room room = new Room();
+
+        room.setName(rr.getName());
+        room.setPrice(rr.getPrice());
+        room.setFloor(rr.getFloor());
+        if (rr.getRoomSize() != null) room.setRoomSize(rr.getRoomSize());
+
+        // Location not yet mapped to embedded object; stash into extraAttributes
+        if (room.getExtraAttributes() == null) {
+            room.setExtraAttributes(new HashMap<>());
+        }
+        if (rr.getLat() != null) room.getExtraAttributes().put("lat", rr.getLat());
+        if (rr.getLng() != null) room.getExtraAttributes().put("lng", rr.getLng());
+        if (StringUtils.hasText(rr.getAddress())) room.getExtraAttributes().put("address", rr.getAddress());
+        if (StringUtils.hasText(rr.getCity())) room.getExtraAttributes().put("city", rr.getCity());
+        if (StringUtils.hasText(rr.getDistrict())) room.getExtraAttributes().put("district", rr.getDistrict());
+        if (StringUtils.hasText(rr.getCommune())) room.getExtraAttributes().put("commune", rr.getCommune());
+        if (StringUtils.hasText(rr.getVillage())) room.getExtraAttributes().put("village", rr.getVillage());
+
+        if (rr.getHasFan() != null) room.setHasFan(rr.getHasFan());
+        if (rr.getHasAirConditioner() != null) room.setHasAirConditioner(rr.getHasAirConditioner());
+        if (rr.getHasParking() != null) room.setHasParking(rr.getHasParking());
+        if (rr.getHasPrivateBathroom() != null) room.setHasPrivateBathroom(rr.getHasPrivateBathroom());
+        if (rr.getHasBalcony() != null) room.setHasBalcony(rr.getHasBalcony());
+        if (rr.getHasKitchen() != null) room.setHasKitchen(rr.getHasKitchen());
+        if (rr.getHasFridge() != null) room.setHasFridge(rr.getHasFridge());
+        if (rr.getHasWashingMachine() != null) room.setHasWashingMachine(rr.getHasWashingMachine());
+        if (rr.getHasTV() != null) room.setHasTV(rr.getHasTV());
+        if (rr.getHasWiFi() != null) room.setHasWiFi(rr.getHasWiFi());
+        if (rr.getHasElevator() != null) room.setHasElevator(rr.getHasElevator());
+
+        if (rr.getMaxOccupants() != null) room.setMaxOccupants(rr.getMaxOccupants());
+        if (rr.getIsPetFriendly() != null) room.setIsPetFriendly(rr.getIsPetFriendly());
+        if (rr.getIsSmokingAllowed() != null) room.setIsSmokingAllowed(rr.getIsSmokingAllowed());
+        if (rr.getIsSharedRoom() != null) room.setIsSharedRoom(rr.getIsSharedRoom());
+        if (rr.getGenderPreference() != null) room.setGenderPreference(rr.getGenderPreference());
+
+        if (rr.getRoomType() != null) room.setRoomType(rr.getRoomType());
+        if (rr.getPropertyType() != null) room.setPropertyType(rr.getPropertyType());
+
+        if (rr.getDistanceToCenter() != null) room.setDistanceToCenter(rr.getDistanceToCenter());
+        if (rr.getNearbyLandmarks() != null && !rr.getNearbyLandmarks().isEmpty()) {
+            room.setNearbyLandmarks(rr.getNearbyLandmarks());
+        }
+
+        if (rr.getIsUtilityIncluded() != null) room.setIsUtilityIncluded(rr.getIsUtilityIncluded());
+        if (rr.getDepositRequired() != null) room.setDepositRequired(rr.getDepositRequired());
+        if (rr.getMinStayMonths() != null) room.setMinStayMonths(rr.getMinStayMonths());
+
+        if (rr.getHasPhotos() != null) room.setHasPhotos(rr.getHasPhotos());
+        if (rr.getPhotoCount() != null) room.setPhotoCount(rr.getPhotoCount());
+        if (rr.getHasVideoTour() != null) room.setHasVideoTour(rr.getHasVideoTour());
+
+        if (rr.getVerifiedListing() != null) room.setVerifiedListing(rr.getVerifiedListing());
+
+        if (rr.getAvailableFrom() != null) room.setAvailableFrom(rr.getAvailableFrom());
+        if (rr.getAvailableTo() != null) room.setAvailableTo(rr.getAvailableTo());
+
+        return room;
+    }
 
     private void recordSkipMultiple(
         List<String> reasonsList,
@@ -411,150 +407,61 @@ public class RoomImportServiceImpl implements RoomImportService{
             .build();
     }
 
-    private Map<String, Integer> readHeaderIndex(Row headerRow) {
-        Map<String, Integer> map = new HashMap<>();
-        for (int i = 0; i < headerRow.getLastCellNum(); i++) {
-            Cell c = headerRow.getCell(i);
-            if (c == null) {
-                continue;
-            }
-            String raw = c.getStringCellValue();
-            if (!StringUtils.hasText(raw)) {
-                continue;
-            }
-            map.put(normalizeHeader(raw), i);
-        }
-        return map;
-    }
+    // ---------------------------------------------------------
+    // Row DTO
+    // ---------------------------------------------------------
+    @Data
+    private static class RoomRow {
+        int displayRow;
 
-    private String normalizeHeader(String s) {
-        String n = s.trim().toLowerCase(Locale.ROOT)
-            .replaceAll("[_\\s]+", "-")
-            .replaceAll("[^a-z0-9\\-]", "");
-        return n;
-    }
+        String name;
+        Double price;
+        Integer floor;
+        Double roomSize;
 
-    private String asString(Row row, Integer idx) {
-        if (idx == null) { return null; }
-        Cell cell = row.getCell(idx);
-        if (cell == null) { return null; }
-        try {
-            if (cell.getCellType() == CellType.STRING) {
-                String v = cell.getStringCellValue();
-                if (StringUtils.hasText(v)) { return v.trim(); }
-            } else if (cell.getCellType() == CellType.NUMERIC) {
-                double d = cell.getNumericCellValue();
-                if (Math.floor(d) == d) { return String.valueOf((long) d); }
-                return String.valueOf(d);
-            } else if (cell.getCellType() == CellType.BOOLEAN) {
-                return String.valueOf(cell.getBooleanCellValue());
-            } else if (cell.getCellType() == CellType.FORMULA) {
-                return cell.getStringCellValue();
-            }
-        } catch (Exception ignored) { }
-        return null;
-    }
+        Double lat;
+        Double lng;
+        String address;
+        String city;
+        String district;
+        String commune;
+        String village;
 
-    private Double asDouble(Row row, Integer idx) {
-        if (idx == null) { return null; }
-        Cell cell = row.getCell(idx);
-        if (cell == null) { return null; }
-        try {
-            if (cell.getCellType() == CellType.NUMERIC) {
-                return cell.getNumericCellValue();
-            } else if (cell.getCellType() == CellType.STRING) {
-                String s = cell.getStringCellValue();
-                if (StringUtils.hasText(s)) { return Double.valueOf(s.trim()); }
-            }
-        } catch (Exception ignored) { }
-        return null;
-    }
+        Boolean hasFan;
+        Boolean hasAirConditioner;
+        Boolean hasParking;
+        Boolean hasPrivateBathroom;
+        Boolean hasBalcony;
+        Boolean hasKitchen;
+        Boolean hasFridge;
+        Boolean hasWashingMachine;
+        Boolean hasTV;
+        Boolean hasWiFi;
+        Boolean hasElevator;
 
-    private Integer asInteger(Row row, Integer idx) {
-        Double d = asDouble(row, idx);
-        if (d == null) { return null; }
-        return d.intValue();
-    }
+        Integer maxOccupants;
+        Boolean isPetFriendly;
+        Boolean isSmokingAllowed;
+        Boolean isSharedRoom;
+        GenderPreference genderPreference;
 
-    private Boolean asBoolean(Row row, Integer idx) {
-        if (idx == null) { return null; }
-        Cell cell = row.getCell(idx);
-        if (cell == null) { return null; }
-        try {
-            if (cell.getCellType() == CellType.BOOLEAN) {
-                return cell.getBooleanCellValue();
-            } else {
-                String s = asString(row, idx);
-                if (!StringUtils.hasText(s)) { return null; }
-                String t = s.trim().toLowerCase(Locale.ROOT);
-                switch (t) {
-                    case "true":
-                    case "yes":
-                    case "y":
-                    case "1":
-                        return true;
-                    case "false":
-                    case "no":
-                    case "n":
-                    case "0":
-                        return false;
-                    default:
-                        return null;
-                }
-            }
-        } catch (Exception ignored) { }
-        return null;
-    }
+        RoomType roomType;
+        PropertyType propertyType;
 
-    private <E extends Enum<E>> E asEnum(Row row, Integer idx, Class<E> type) {
-        String s = asString(row, idx);
-        if (!StringUtils.hasText(s)) { return null; }
-        String key = s.trim()
-            .replace('-', ' ')
-            .replace('_', ' ')
-            .toUpperCase(Locale.ROOT)
-            .replace(' ', '_');
-        try {
-            return Enum.valueOf(type, key);
-        } catch (IllegalArgumentException ex) {
-            log.warn("Unknown enum value '{}' for {}", s, type.getSimpleName());
-            return null;
-        }
-    }
+        Double distanceToCenter;
+        List<String> nearbyLandmarks;
 
-    private List<String> asCommaList(Row row, Integer idx) {
-        String s = asString(row, idx);
-        if (!StringUtils.hasText(s)) { return Collections.emptyList(); }
-        return Stream.of(s.split(","))
-            .map(String::trim)
-            .filter(StringUtils::hasText)
-            .toList();
-    }
+        Boolean isUtilityIncluded;
+        Boolean depositRequired;
+        Integer minStayMonths;
 
-    private LocalDateTime asLocalDateTime(Row row, Integer idx) {
-        if (idx == null) { return null; }
-        Cell cell = row.getCell(idx);
-        if (cell == null) { return null; }
-        try {
-            if (DateUtil.isCellDateFormatted(cell)) {
-                return cell.getLocalDateTimeCellValue();
-            }
-            String s = asString(row, idx);
-            if (!StringUtils.hasText(s)) { return null; }
+        Boolean hasPhotos;
+        Integer photoCount;
+        Boolean hasVideoTour;
 
-            for (var fmt : DATETIME_FORMATS) {
-                try { return LocalDateTime.parse(s.trim(), fmt); } catch (Exception ignored) { }
-            }
-            for (var fmt : DATE_FORMATS) {
-                try { return LocalDate.parse(s.trim(), fmt).atStartOfDay(); } catch (Exception ignored) { }
-            }
-        } catch (Exception ignored) { }
-        return null;
-    }
+        Boolean verifiedListing;
 
-    private void put(Map<String, Object> map, String key, Object val) {
-        if (val != null && !(val instanceof String && !StringUtils.hasText((String) val))) {
-            map.put(key, val);
-        }
+        LocalDateTime availableFrom;
+        LocalDateTime availableTo;
     }
 }
