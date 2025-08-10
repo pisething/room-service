@@ -120,7 +120,7 @@ public class RoomImportServiceImpl implements RoomImportService{
 				
 				Room room = new Room();
 				room.setName(name);
-				room.setAttributes(rowData);
+				//room.setAttributes(rowData);
 				
 				log.debug("Prepared to save room: {}", room);
 				validRoom.add(room);
