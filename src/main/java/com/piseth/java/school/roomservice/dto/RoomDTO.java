@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-import com.piseth.java.school.roomservice.domain.Location;
 import com.piseth.java.school.roomservice.domain.enumeration.GenderPreference;
 import com.piseth.java.school.roomservice.domain.enumeration.PropertyType;
 import com.piseth.java.school.roomservice.domain.enumeration.RoomType;
@@ -19,11 +18,12 @@ public class RoomDTO {
 	
 	@NotBlank(message = "Room name is required")
 	@Size(max = 100, message = "Room name must be at most 100 characters")
+	private String name;
 	private Double price;                  // price per month
     private Integer floor;
     private Double roomSize;              // square meters
 
-    private Location location;
+    private LocationDTO location;
 
     private Boolean hasFan;
     private Boolean hasAirConditioner;
