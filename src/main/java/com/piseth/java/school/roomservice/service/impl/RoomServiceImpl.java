@@ -33,7 +33,7 @@ public class RoomServiceImpl implements RoomService{
 	
 	@Override
 	public Mono<RoomDTO> createRoom(RoomDTO roomDTO) {
-		log.debug("Saving room to DB: {}", roomDTO);
+		log.info("Saving room to DB: {}", roomDTO);
 		
 		Room room = roomMapper.toRoom(roomDTO);
 		
@@ -45,7 +45,7 @@ public class RoomServiceImpl implements RoomService{
 
 	@Override
 	public Mono<RoomDTO> getRoomById(String id) {
-		log.debug("Retreiving room with ID: {}", id);
+		log.info("Retreiving room with ID: {}", id);
 		return roomRepository.findById(id)
 				.switchIfEmpty(Mono.error(new RoomNotFoundException(id)))
 				.doOnNext(room -> log.info("Room received : {}", room))
