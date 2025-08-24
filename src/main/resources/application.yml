@@ -18,6 +18,12 @@ logging:
 room:
   seed:
     enabled: true
-
-mongock:
-  migration-scan-package: com.piseth.java.school.roomservice.db.changelog
+cors:
+  path-pattern: /api/**
+  allowed-origin-patterns: []          # use this if you truly need wildcards like https://*.example.com
+  allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+  allowed-headers: [Authorization, Content-Type, X-Requested-With]
+  exposed-headers: [Location, X-Total-Count]
+  allow-credentials: true
+  max-age: 3600
+  allowed-origins: http://localhost:4200,https://admin.yourdomain.com	
