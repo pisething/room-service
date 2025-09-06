@@ -45,7 +45,7 @@ public class RoomServiceImpl implements RoomService{
 
 	@Override
 	public Mono<RoomDTO> getRoomById(String id) {
-		log.info("Retreiving room with ID: {}", id);
+		log.info("Retrieving room with ID: {}", id);
 		return roomRepository.findById(id)
 				.switchIfEmpty(Mono.error(new RoomNotFoundException(id)))
 				.doOnNext(room -> log.info("Room received : {}", room))
@@ -55,7 +55,7 @@ public class RoomServiceImpl implements RoomService{
 
 	@Override
 	public Mono<RoomDTO> updateRoom(String id, RoomDTO roomDTO) {
-		log.debug("Updating romm id: {} with data : {}", id, roomDTO);
+		log.debug("Updating room id: {} with data : {}", id, roomDTO);
 		
 		  return roomRepository.findById(id)
 				  	.switchIfEmpty(Mono.error(new RoomNotFoundException(id)))

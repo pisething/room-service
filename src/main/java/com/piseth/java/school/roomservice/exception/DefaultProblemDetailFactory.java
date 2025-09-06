@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 
 @Component
-public class DefaultProplemDetailFactory implements ProblemDetailFactory{
+public class DefaultProblemDetailFactory implements ProblemDetailFactory{
 
 	@Override
 	public ProblemDetail create(HttpStatus status, String message, ServerWebExchange exchange) {
