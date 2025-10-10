@@ -4,14 +4,6 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import com.piseth.java.school.roomservice.domain.Location;
-import com.piseth.java.school.roomservice.domain.enumeration.GenderPreference;
-import com.piseth.java.school.roomservice.domain.enumeration.PropertyType;
-import com.piseth.java.school.roomservice.domain.enumeration.RoomType;
-
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
