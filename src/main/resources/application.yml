@@ -17,6 +17,8 @@ spring:
     bootstrap-servers: localhost:9092
     consumer:
       group-id: visitor-room-projection
+      #group-id: visitor-room-projection-3
+      #auto-offset-reset: earliest // (start from beginning)
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       enable-auto-commit: false
