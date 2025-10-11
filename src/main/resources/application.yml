@@ -1,14 +1,18 @@
+server:
+  port: 8081
+
 spring:
   application:
-    name: room-service		
+    name: room-service
   data:
     mongodb:
+      # (if you use replica set/transactions, prefer URI with replicaSet=rs0)
       host: localhost
       port: 27017
       database: room
       username: root
       password: root
-      authentication-database: admin	
+      authentication-database: admin
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
@@ -17,13 +21,16 @@ spring:
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       enable-auto-commit: false
       properties:
-        spring.json.trusted.packages: "*"
+        spring.json.trusted.packages: "com.piseth.java.school.*"
         spring.json.use.type.headers: false
-      max-poll-records: 100			
+        spring.json.value.default.type: com.piseth.java.school.roomservice.message.event.RoomEventEnvelope
+      max-poll-records: 100
+
 logging:
   level:
     root: INFO
-    com.piseth.java.school: DEBUG		
+    com.piseth.java.school: DEBUG
+
 app:
   messaging:
     topics:

@@ -1,3 +1,4 @@
+// RoomEventConsumer.java
 package com.piseth.java.school.roomservice.message;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -20,26 +21,29 @@ import reactor.core.publisher.Mono;
 @Slf4j
 public class RoomEventConsumer {
 
-    private final ReactiveKafkaConsumerTemplate<String, Object> consumer;
+    private final ReactiveKafkaConsumerTemplate<String, RoomEventEnvelope> consumer;
     private final ObjectMapper objectMapper;
     private final RoomProjectionService projectionService;
     private final Topics topics;
 
     @EventListener(ApplicationReadyEvent.class)
     public void subscribe() {
-        consumer.receiveAutoAck() // <- no-arg, topics set in ReceiverOptions
+        consumer.receiveAutoAck() // topics already set in ReceiverOptions
             .doOnSubscribe(s -> log.info("Subscribed to topic {}", topics.getRoomEvents()))
-            .flatMap(this::handleRecord, 1) // keep partition order
+            .flatMap(this::handleRecord, 1)
             .doOnError(ex -> log.error("Kafka stream error: {}", ex.getMessage(), ex))
             .retry()
             .subscribe();
     }
 
-    private Mono<Void> handleRecord(final ConsumerRecord<String, Object> record) {
+    private Mono<Void> handleRecord(final ConsumerRecord<String, RoomEventEnvelope> record) {
         try {
-            final RoomEventEnvelope<?> raw = objectMapper.convertValue(record.value(), RoomEventEnvelope.class);
+            RoomEventEnvelope raw = record.value();
 
-            final RoomEventEnvelope<RoomFullPayload> env = new RoomEventEnvelope<>();
+            // 'data' is still a LinkedHashMap (generic erased) -> convert to your payload type
+            RoomFullPayload payload = objectMapper.convertValue(raw.getData(), RoomFullPayload.class);
+
+            RoomEventEnvelope<RoomFullPayload> env = new RoomEventEnvelope<>();
             env.setEventId(raw.getEventId());
             env.setVersion(raw.getVersion());
             env.setType(objectMapper.convertValue(raw.getType(), RoomEventType.class));
@@ -48,12 +52,12 @@ public class RoomEventConsumer {
             env.setAggregateId(raw.getAggregateId());
             env.setAggregateType(raw.getAggregateType());
             env.setHeaders(raw.getHeaders());
-            env.setData(objectMapper.convertValue(raw.getData(), RoomFullPayload.class));
+            env.setData(payload);
 
             return projectionService.apply(env);
         } catch (Exception e) {
-            log.error("Failed to parse record key={} offset={}: {}", record.key(), record.offset(), e.getMessage(), e);
-            // TODO: send to error topic / DLQ here if you maintain one
+            log.error("Failed to process record key={} offset={}: {}", record.key(), record.offset(), e.getMessage(), e);
+            // TODO: publish to error topic / DLQ if you maintain one
             return Mono.empty();
         }
     }
