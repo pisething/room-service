@@ -10,11 +10,24 @@ spring:
       database: room
       username: root
       password: root
-      authentication-database: admin				
+      authentication-database: admin			
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: visitor-room-projection
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "com.piseth.java.school.*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.piseth.java.school.roomservice.message.event.RoomEventEnvelope
+      max-poll-records: 100
 logging:
   level:
     root: INFO
     com.piseth.java.school: DEBUG		
-room:
-  seed:
-    enabled: false
+app:
+  messaging:
+    topics:
+      roomEvents: room.events.v1
