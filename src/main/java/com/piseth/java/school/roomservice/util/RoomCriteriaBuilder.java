@@ -21,6 +21,21 @@ public class RoomCriteriaBuilder {
 public static Criteria build(RoomFilterDTO filter) {
 		
 		List<Criteria> criterias = new ArrayList<>();
+		
+		// --- Address criteria ---
+        if (Objects.nonNull(filter.getProvinceCode()) && !filter.getProvinceCode().isBlank()) {
+            criterias.add(Criteria.where("address.provinceCode").is(filter.getProvinceCode()));
+        }
+        if (Objects.nonNull(filter.getDistrictCode()) && !filter.getDistrictCode().isBlank()) {
+            criterias.add(Criteria.where("address.districtCode").is(filter.getDistrictCode()));
+        }
+        if (Objects.nonNull(filter.getCommuneCode()) && !filter.getCommuneCode().isBlank()) {
+            criterias.add(Criteria.where("address.communeCode").is(filter.getCommuneCode()));
+        }
+        if (Objects.nonNull(filter.getVillageCode()) && !filter.getVillageCode().isBlank()) {
+            criterias.add(Criteria.where("address.villageCode").is(filter.getVillageCode()));
+        }
+
 
         if (Objects.nonNull(filter.getName())) {
             criterias.add(Criteria.where(FIELD_NAME).is(filter.getName()));
