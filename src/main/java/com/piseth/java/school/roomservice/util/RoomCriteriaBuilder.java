@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.query.Criteria;
 
@@ -29,6 +30,26 @@ public static Criteria build(RoomFilterDTO filter) {
         if (Objects.nonNull(filter.getFloor())) {
             criterias.add(Criteria.where(FIELD_FLOOR).is(filter.getFloor()));
         }
+        
+        // --- Start filter by Address
+        if(StringUtils.isNoneBlank(filter.getProvinceCode())) {
+        	criterias.add(Criteria.where("address.provinceCode").is(filter.getProvinceCode()));
+        	
+        }
+        if(StringUtils.isNoneBlank(filter.getDistrictCode())) {
+        	criterias.add(Criteria.where("address.districtCode").is(filter.getDistrictCode()));
+        	
+        }
+        if(StringUtils.isNoneBlank(filter.getCommuneCode())) {
+        	criterias.add(Criteria.where("address.communeCode").is(filter.getCommuneCode()));
+        	
+        }
+        if(StringUtils.isNoneBlank(filter.getVillageCode())) {
+        	criterias.add(Criteria.where("address.villageCode").is(filter.getVillageCode()));
+        	
+        }
+        
+        //--------
 
         if (Objects.nonNull(filter.getRoomSizeMin()) || Objects.nonNull(filter.getRoomSizeMax())) {
             Criteria c = Criteria.where(FIELD_ROOM_SIZE);
