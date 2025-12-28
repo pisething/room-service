@@ -107,6 +107,18 @@ public class RoomServiceImpl implements RoomService{
 			});
 		
 	}
+	
+	@Override
+	public Flux<RoomDTO> getRoomsByIds(List<String> ids) {
+	    if (ids == null || ids.isEmpty()) {
+	        return Flux.empty();
+	    }
+
+	    // Preserve client ordering (favorites page should keep the order user saved)
+	    return roomRepository.findAllById(ids)
+	            .map(roomMapper::toRoomDTO);
+	}
+
 
 	
 

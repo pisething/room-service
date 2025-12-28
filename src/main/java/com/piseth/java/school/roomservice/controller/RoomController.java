@@ -1,5 +1,7 @@
 package com.piseth.java.school.roomservice.controller;
 
+import java.util.List;
+
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.codec.multipart.FilePart;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -87,5 +90,11 @@ public class RoomController {
 		return roomImportService.importRooms(filePart);
 	}
 	
+	@GetMapping("/by-ids")
+	@Operation(summary = "Get rooms by IDs (for favorites)")
+	public Flux<RoomDTO> getRoomsByIds(@RequestParam List<String> ids) {
+	    return roomService.getRoomsByIds(ids);
+	}
+
 
 }
