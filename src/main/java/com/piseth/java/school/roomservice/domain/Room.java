@@ -68,6 +68,7 @@ public class Room {
   private String contactPhone;
 
   private List<String> photoUrls;
+  private List<String> photoObjectKeys;
   private String videoUrl;
   private Boolean verifiedListing;
 
