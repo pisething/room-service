@@ -67,7 +67,8 @@ public class Room {
   private Integer minStayMonths;
   private String contactPhone;
 
-  private List<String> photoUrls;
+  private List<String> photoObjectKeys;
+  //private List<String> photoUrls;
   private String videoUrl;
   private Boolean verifiedListing;
 
