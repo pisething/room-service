@@ -79,9 +79,25 @@ public static Criteria build(RoomFilterDTO filter) {
                 case OP_EQ -> criterias.add(Criteria.where(FIELD_PRICE).is(filter.getPrice()));
                 default -> log.warn("Invalid price operator: {}", filter.getPriceOp());
             }
-        } else if (Objects.nonNull(filter.getPriceMin()) && Objects.nonNull(filter.getPriceMax())) {
-            criterias.add(Criteria.where(FIELD_PRICE).gte(filter.getPriceMin()).lte(filter.getPriceMax()));
+        } else {
+        	Double priceMin = filter.getPriceMin();
+        	Double priceMax = filter.getPriceMax();
+        	
+        	if(Objects.nonNull(priceMin) || Objects.nonNull(priceMax)) {
+        		Criteria c = Criteria.where(FIELD_PRICE);
+        		if(Objects.nonNull(priceMin)) {
+        			c = c.gte(priceMin);
+        		}
+        		if(Objects.nonNull(priceMax)) {
+        			c = c.lte(priceMax);
+        		}
+        		criterias.add(c);
+        	}
         }
+        	
+//        if (Objects.nonNull(filter.getPriceMin()) && Objects.nonNull(filter.getPriceMax())) {
+//            criterias.add(Criteria.where(FIELD_PRICE).gte(filter.getPriceMin()).lte(filter.getPriceMax()));
+//        }
 
         // Boolean fields
         if (Objects.nonNull(filter.getHasFan())) {
