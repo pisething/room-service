@@ -1,8 +1,5 @@
 package com.piseth.java.school.roomservice.dto;
 
-import com.piseth.java.school.roomservice.domain.enumeration.PropertyType;
-import com.piseth.java.school.roomservice.domain.enumeration.RoomType;
-
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -30,9 +27,4 @@ public class NearbyRoomFilterDTO {
 
     private RoomFilterDTO otherFilters;
     
-    // merged filter:
-    
-    //private RoomType roomType;
-    //private PropertyType propertyType;
-    //private Boolean hasWiFi;
 }
